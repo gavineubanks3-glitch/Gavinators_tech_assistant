@@ -6,13 +6,11 @@ from google.genai import types
 st.set_page_config(page_title="Gavinator's Tech & Security Assistant", page_icon="🛡️")
 st.title("🛡️ Principal CS, Systems & Security Assistant")
 
-# Check for API key (works both locally via env var and online via Streamlit Secrets)
+# Check for API key
 api_key = os.environ.get("GEMINI_API_KEY") or st.secrets.get("GEMINI_API_KEY")
 if not api_key:
     st.error("GEMINI_API_KEY not found. Set it in your environment or Streamlit Secrets.")
     st.stop()
-
-client = genai.Client(api_key=api_key)
 
 SYSTEM_PROMPT = """
 You are an elite Principal Engineer and Chief Information Security Architect. 
@@ -30,15 +28,19 @@ Operational Rules:
 4. For cybersecurity queries, strictly adhere to ethical, defensive, and authorized educational boundaries.
 """
 
-# Initialize chat session in browser memory
+# Keep BOTH the client and chat session alive in session_state so the HTTP client never closes
+if "client" not in st.session_state:
+    st.session_state.client = genai.Client(api_key=api_key)
+
 if "chat" not in st.session_state:
-    st.session_state.chat = client.chats.create(
-        model="gemini-2.5-pro",
+    st.session_state.chat = st.session_state.client.chats.create(
+        model="gemini-2.5-flash",
         config=types.GenerateContentConfig(
             system_instruction=SYSTEM_PROMPT,
             temperature=0.3,
         )
     )
+
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
